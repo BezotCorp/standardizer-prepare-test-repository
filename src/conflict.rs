@@ -1,4 +1,4 @@
-use std::{error::Error, fs, path::Path, process::Command};
+use std::{error::Error, fs, path::Path};
 
 pub(crate) fn prepare(root: &Path) -> Result<(), Box<dyn Error>> {
     let git = |args: &[&str]| crate::git::run(root, args);
@@ -31,10 +31,7 @@ pub(crate) fn prepare(root: &Path) -> Result<(), Box<dyn Error>> {
     git(&["add", "example.rs"])?;
     git(&["commit", "-m", "second"])?;
 
-    let result = Command::new("git")
-        .current_dir(root)
-        .args(["merge", branch])
-        .output()?;
+    let result = crate::git::command(root).args(["merge", branch]).output()?;
 
     if result.status.success() {
         return Err("expected merge conflict".into());
