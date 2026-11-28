@@ -1,6 +1,6 @@
 [package]
 name = "standardizer-prepare-test-repository"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
 description = "Prepare Git repository states used by Standardizer tests"
 license = "Apache-2.0"
