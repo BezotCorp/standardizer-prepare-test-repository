@@ -3,7 +3,6 @@ use std::{
     error::Error,
     fs, io,
     path::{Path, PathBuf},
-    process::Command,
     sync::atomic::{AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -34,18 +33,46 @@ fn create() -> Result<PathBuf, Box<dyn Error>> {
 }
 
 fn initialize(path: &Path) -> Result<(), Box<dyn Error>> {
-    let output = Command::new("git")
-        .args(["init", "-q"])
-        .current_dir(path)
-        .output()?;
+    let git = |arguments: &[&str]| crate::git::run(path, arguments);
 
-    if !output.status.success() {
-        return Err(format!(
-            "git init failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        )
-        .into());
-    }
+    git(&["init", "--quiet", "--initial-branch=main", "--template="])?;
+
+    fs::write(path.join(".git/test-global-config"), "")?;
+    fs::write(path.join(".git/test-excludes"), "")?;
+    fs::create_dir(path.join(".git/test-hooks"))?;
+    fs::create_dir_all(path.join(".git/info"))?;
+
+    git(&["config", "user.name", "Standardizer Tests"])?;
+    git(&["config", "user.email", "tests@example.invalid"])?;
+    git(&["config", "commit.gpgsign", "false"])?;
+    git(&["config", "core.autocrlf", "false"])?;
+    git(&[
+        "config",
+        "core.filemode",
+        if cfg!(unix) { "true" } else { "false" },
+    ])?;
+    git(&["config", "core.excludesFile", ".git/test-excludes"])?;
+    git(&["config", "core.hooksPath", ".git/test-hooks"])?;
+
+    fs::write(
+        path.join(".git/info/exclude"),
+        "/target/\n/Cargo.lock\n/main.rs\n",
+    )?;
+
+    fs::write(
+        path.join("Cargo.toml"),
+        "[package]\nname = \"test-project\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[[bin]]\nname = \"test-project\"\npath = \"main.rs\"\n\n[workspace]\n",
+    )?;
+
+    fs::write(path.join("main.rs"), "fn main() {}\n")?;
+
+    git(&["add", "--", "Cargo.toml"])?;
+    git(&[
+        "commit",
+        "--quiet",
+        "-m",
+        "chore: initialize test repository",
+    ])?;
 
     Ok(())
 }
