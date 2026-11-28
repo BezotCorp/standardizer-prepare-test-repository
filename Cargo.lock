@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "prepare-test-repository"
-version = "1.0.0"
+name = "standardizer-prepare-test-repository"
+version = "0.1.0"

@@ -1,4 +1,6 @@
+mod configuration;
 mod conflict;
+mod deletion;
 mod git;
 mod invalid;
 mod partial;
@@ -13,7 +15,7 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("prepare-test-repository: {error}");
+            eprintln!("standardizer-prepare-test-repository: {error}");
             ExitCode::FAILURE
         }
     }
@@ -24,7 +26,7 @@ fn run() -> Result<(), Box<dyn Error>> {
 
     let scenario = arguments
         .next()
-        .ok_or("usage: prepare-test-repository <scenario>")?;
+        .ok_or("usage: standardizer-prepare-test-repository <scenario>")?;
 
     if arguments.next().is_some() {
         return Err("unexpected additional argument".into());
@@ -37,6 +39,15 @@ fn run() -> Result<(), Box<dyn Error>> {
         Some("partial") => partial::prepare,
         Some("conflict") => conflict::prepare,
         Some("invalid") => invalid::prepare,
+        Some("deletion-unstaged") => deletion::prepare_unstaged,
+        Some("deletion-staged") => deletion::prepare_staged,
+        Some("deletion-with-modification") => deletion::prepare_with_modification,
+        Some("deletion-with-untracked") => deletion::prepare_with_untracked,
+        Some("configuration-team") => configuration::prepare_team,
+        Some("configuration-developer") => configuration::prepare_developer,
+        Some("configuration-both") => configuration::prepare_both,
+        Some("configuration-invalid") => configuration::prepare_invalid,
+        Some("configuration-tracked-developer") => configuration::prepare_tracked_developer,
         _ => return Err("unknown preparation scenario".into()),
     };
 
