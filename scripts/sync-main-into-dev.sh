@@ -4,31 +4,46 @@ set -euo pipefail
 REPO="${GITHUB_REPOSITORY}"
 SYNC_BRANCH="sync/main-into-dev"
 
-# dev is normally ahead of main, so comparing SHAs is not enough: only skip
-# when dev already contains every commit of main.
-COMMITS_MISSING_IN_DEV=$(gh api "repos/$REPO/compare/dev...main" --jq .ahead_by)
+while true; do
+  COMMITS_MISSING_IN_DEV=$(gh api \
+    "repos/$REPO/compare/dev...main" \
+    --jq .ahead_by)
 
-if [ "$COMMITS_MISSING_IN_DEV" = "0" ]; then
-  echo "dev already contains main — nothing to do."
-  exit 0
-fi
+  if [ "$COMMITS_MISSING_IN_DEV" = "0" ]; then
+    echo "dev already contains main — nothing to do."
+    exit 0
+  fi
 
-# An open sync PR is left strictly untouched: no branch deletion or recreation,
-# no new PR, no conflict resolution. A human has to deal with it.
-OPEN_SYNC_PR=$(gh pr list --repo "$REPO" \
-  --head "$SYNC_BRANCH" --base dev --state open \
-  --json url --jq '.[0].url // empty')
+  REFERENCES=$(gh api --paginate \
+    "repos/$REPO/git/matching-refs/heads/$SYNC_BRANCH" \
+    --jq '.[].ref')
 
-if [ -n "$OPEN_SYNC_PR" ]; then
-  echo "::error::A sync PR is already open ($OPEN_SYNC_PR) while dev is missing $COMMITS_MISSING_IN_DEV commit(s) from main. Left untouched: resolve or close it manually."
-  exit 1
-fi
+  if grep -Fxq "refs/heads/$SYNC_BRANCH" <<<"$REFERENCES"; then
+    COMMITS_OUTSIDE_MAIN=$(gh api \
+      "repos/$REPO/compare/main...$SYNC_BRANCH" \
+      --jq .ahead_by)
 
-# No open sync PR: any existing $SYNC_BRANCH is stale and is recreated from the
-# current main by create-branch.sh.
-./scripts/create-branch.sh "$SYNC_BRANCH" main
+    if [ "$COMMITS_OUTSIDE_MAIN" != "0" ]; then
+      echo "::error::Sync branch contains commits absent from main."
+      exit 1
+    fi
 
-./scripts/open-and-wait-pr-merge.sh \
-  "$SYNC_BRANCH" dev \
-  "Sync main into dev" \
-  "chore: sync main into dev"
+    COMMITS_MISSING_FROM_SYNC=$(gh api \
+      "repos/$REPO/compare/dev...$SYNC_BRANCH" \
+      --jq .ahead_by)
+
+    if [ "$COMMITS_MISSING_FROM_SYNC" = "0" ]; then
+      echo "::error::Sync branch is already integrated into dev but still exists."
+      exit 1
+    fi
+
+    echo "Resuming existing synchronization."
+  else
+    ./scripts/create-branch.sh "$SYNC_BRANCH" main
+  fi
+
+  ./scripts/open-and-wait-pr-merge.sh \
+    "$SYNC_BRANCH" dev \
+    "Sync main into dev" \
+    "chore: sync main into dev"
+done
