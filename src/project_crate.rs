@@ -36,9 +36,7 @@ impl ProjectCrate {
     }
 
     pub(crate) fn valid_edition(edition: &str) -> bool {
-        edition.len() == 4
-            && edition.bytes().all(|byte| byte.is_ascii_digit())
-            && edition.parse::<u32>().is_ok_and(|year| year >= 2024)
+        edition.len() == 4 && edition.bytes().all(|byte| byte.is_ascii_digit())
     }
 
     pub(crate) fn directory(&self) -> &Path {

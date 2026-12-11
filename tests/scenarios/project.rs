@@ -125,8 +125,36 @@ fn root_crate_with_nested_independent_crate() {
 }
 
 #[test]
-fn editions_before_2024_are_rejected() {
+fn earlier_editions_are_accepted_by_the_preparer() {
     for edition in ["2015", "2018", "2021", "2023"] {
+        let expected = format!("edition = \"{edition}\"");
+
+        let repository =
+            RepositoryInspector::with_arguments(&["tracked", "--crate", "first", edition]);
+
+        assert!(repository.read("first/Cargo.toml").contains(&expected));
+
+        let repository = RepositoryInspector::with_arguments(&[
+            "tracked",
+            "--workspace",
+            edition,
+            "--crate",
+            "first",
+            "inherit",
+        ]);
+
+        assert!(repository.read("Cargo.toml").contains(&expected));
+        assert!(
+            repository
+                .read("first/Cargo.toml")
+                .contains("edition.workspace = true")
+        );
+    }
+}
+
+#[test]
+fn malformed_editions_are_rejected() {
+    for edition in ["", "24", "20240", "abcd", "20a4"] {
         for arguments in [
             vec!["tracked", "--crate", "first", edition],
             vec![

@@ -51,21 +51,18 @@ Project arguments are independent of the Git scenario:
 ```sh
 standardizer-prepare-test-repository tracked --no-cargo
 
-standardizer-prepare-test-repository tracked \\
-  --crate first 2024 \\
-  --crate second 2024
+standardizer-prepare-test-repository tracked --crate first 2024 --crate second 2024
 
-standardizer-prepare-test-repository tracked \\
-  --workspace 2024 \\
-  --crate first inherit \\
-  --crate second 2024
+standardizer-prepare-test-repository tracked --workspace 2024 --crate first inherit --crate second 2024
 ```
 
 Repeat `--crate <directory> <edition>` to create independent crates.
 Use `--workspace <edition>` to group them in a Cargo workspace.
-The minimum supported Rust edition is 2024.
-Future numeric editions are accepted by the preparer; Cargo determines
-whether they are supported by the installed toolchain.
+Official Rust edition support starts with 2024.
+Earlier editions are accepted, but their compatibility is not guaranteed.
+The preparer accepts any four-digit numeric edition without imposing
+a minimum or maximum year. Cargo determines whether the requested
+edition is supported by the installed toolchain.
 The `inherit` edition requires a workspace.
 
 Use `--crate . 2024` to create a root crate, optionally alongside nested
