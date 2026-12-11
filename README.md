@@ -41,7 +41,37 @@ These scenarios target Standardizer 1.1.0.
 
 The original scenarios do not contain Standardizer configuration files.
 
-Every scenario uses an isolated Git initialization and a valid Cargo project.
+Every scenario uses an isolated Git initialization.
+Without project arguments, the historical Cargo project is preserved.
+
+## Project layouts
+
+Project arguments are independent of the Git scenario:
+
+```sh
+standardizer-prepare-test-repository tracked --no-cargo
+
+standardizer-prepare-test-repository tracked --crate first 2024 --crate second 2024
+
+standardizer-prepare-test-repository tracked --workspace 2024 --crate first inherit --crate second 2024
+```
+
+Repeat `--crate <directory> <edition>` to create independent crates.
+Use `--workspace <edition>` to group them in a Cargo workspace.
+Official Rust edition support starts with 2024.
+Earlier editions are accepted, but their compatibility is not guaranteed.
+The preparer accepts any four-digit numeric edition without imposing
+a minimum or maximum year. Cargo determines whether the requested
+edition is supported by the installed toolchain.
+The `inherit` edition requires a workspace.
+
+Use `--crate . 2024` to create a root crate, optionally alongside nested
+independent crates. A virtual workspace cannot contain a root crate.
+
+Generated crate manifests and Rust sources are committed during repository
+initialization. The `tracked` scenario additionally modifies and stages
+the generated Rust sources in every declared crate.
+Existing Git scenarios retain their original root-level fixtures and operations.
 Repository-local hooks, commit signing and external exclusion rules are disabled
 during preparation.
 
