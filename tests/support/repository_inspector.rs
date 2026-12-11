@@ -10,14 +10,18 @@ pub(crate) struct RepositoryInspector {
 
 impl RepositoryInspector {
     pub(crate) fn new(scenario: &str) -> Self {
+        Self::with_arguments(&[scenario])
+    }
+
+    pub(crate) fn with_arguments(arguments: &[&str]) -> Self {
         let output = Command::new(env!("CARGO_BIN_EXE_standardizer-prepare-test-repository"))
-            .arg(scenario)
+            .args(arguments)
             .output()
             .expect("failed to execute repository preparer");
 
         assert!(
             output.status.success(),
-            "preparation failed for {scenario}: {}",
+            "preparation failed for {arguments:?}: {}",
             String::from_utf8_lossy(&output.stderr)
         );
 
