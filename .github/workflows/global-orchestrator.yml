@@ -6,6 +6,10 @@ on:
       - dev
       - main
 
+  pull_request_target:
+    branches:
+      - main
+
   push:
     branches:
       - main
@@ -28,11 +32,23 @@ jobs:
       contents: read
     uses: ./.github/workflows/worker-guard.yml
 
+  authorize:
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      github.event.pull_request.head.ref == 'dev' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+    uses: ./.github/workflows/worker-main-authorization.yml
+    secrets: inherit
+    with:
+      operation: check
+
   main:
     if: >-
       github.event_name == 'push' &&
       github.event.head_commit.message != 'chore: release version bump' &&
-      (!startsWith(github.event.head_commit.message, format('chore: release version bump{0}', fromJSON('"\n"'))))
+      (!startsWith(github.event.head_commit.message, format('chore: release version bump{0}', fromJSON('"\\n"'))))
     permissions:
       contents: write
       pull-requests: write

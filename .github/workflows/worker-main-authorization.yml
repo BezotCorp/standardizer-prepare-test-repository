@@ -1,0 +1,46 @@
+name: Worker Main Authorization
+
+on:
+  workflow_call:
+    inputs:
+      operation:
+        required: true
+        type: string
+
+jobs:
+  authorization:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Generate release bot token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.BEZOTCORP_RELEASE_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BEZOTCORP_RELEASE_BOT_PRIVATE_KEY }}
+
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Process authorization
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          OPERATION: ${{ inputs.operation }}
+        run: |
+          case "$OPERATION" in
+            complete)
+              ./scripts/authorize-main-pull-request.sh
+              ;;
+            check)
+              ./scripts/check-main-authorization.sh
+              ;;
+            *)
+              echo "Invalid authorization operation: $OPERATION" >&2
+              exit 2
+              ;;
+          esac

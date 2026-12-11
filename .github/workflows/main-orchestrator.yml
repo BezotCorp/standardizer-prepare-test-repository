@@ -12,7 +12,12 @@ permissions:
   pull-requests: write
 
 jobs:
+  version-prepare:
+    uses: ./.github/workflows/worker-version-prepare.yml
+    secrets: inherit
+
   check:
+    needs: version-prepare
     uses: ./.github/workflows/worker-check.yml
     secrets: inherit
 
@@ -34,10 +39,26 @@ jobs:
     with:
       version: ${{ needs.check.outputs.current_version }}
 
+  authorize:
+    needs:
+      - check
+      - version
+    if: >-
+      !cancelled() &&
+      needs.check.result == 'success' &&
+      (needs.version.result == 'success' ||
+       (needs.version.result == 'skipped' &&
+        needs.check.outputs.has_new_version == 'false'))
+    uses: ./.github/workflows/worker-main-authorization.yml
+    secrets: inherit
+    with:
+      operation: complete
+
   sync:
     needs:
       - check
       - version
+      - authorize
     if: ${{ always() && !cancelled() && needs.check.result != 'skipped' }}
     uses: ./.github/workflows/worker-sync.yml
     secrets: inherit
