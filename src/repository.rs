@@ -32,7 +32,7 @@ fn create() -> Result<PathBuf, Box<dyn Error>> {
     Err("cannot create a unique temporary directory".into())
 }
 
-fn initialize(path: &Path) -> Result<(), Box<dyn Error>> {
+fn initialize(path: &Path, project: &crate::project::Project) -> Result<(), Box<dyn Error>> {
     let git = |arguments: &[&str]| crate::git::run(path, arguments);
 
     git(&["init", "--quiet", "--initial-branch=main", "--template="])?;
@@ -59,14 +59,7 @@ fn initialize(path: &Path) -> Result<(), Box<dyn Error>> {
         "/target/\n/Cargo.lock\n/main.rs\n",
     )?;
 
-    fs::write(
-        path.join("Cargo.toml"),
-        "[package]\nname = \"test-project\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[[bin]]\nname = \"test-project\"\npath = \"main.rs\"\n\n[workspace]\n",
-    )?;
-
-    fs::write(path.join("main.rs"), "fn main() {}\n")?;
-
-    git(&["add", "--", "Cargo.toml"])?;
+    project.prepare(path)?;
     git(&[
         "commit",
         "--quiet",
@@ -79,10 +72,20 @@ fn initialize(path: &Path) -> Result<(), Box<dyn Error>> {
 
 pub(crate) fn prepare(
     scenario: fn(&Path) -> Result<(), Box<dyn Error>>,
+    project: &crate::project::Project,
+    tracked: bool,
 ) -> Result<PathBuf, Box<dyn Error>> {
     let path = create()?;
 
-    let result = initialize(&path).and_then(|()| scenario(&path));
+    let result = initialize(&path, project)
+        .and_then(|()| scenario(&path))
+        .and_then(|()| {
+            if tracked {
+                project.prepare_tracked_sources(&path)?;
+            }
+
+            Ok(())
+        });
 
     if let Err(error) = result {
         if let Err(cleanup_error) = fs::remove_dir_all(&path) {

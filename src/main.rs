@@ -4,6 +4,8 @@ mod deletion;
 mod git;
 mod invalid;
 mod partial;
+mod project;
+mod project_crate;
 mod repository;
 mod tracked;
 mod unstaged;
@@ -28,9 +30,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         .next()
         .ok_or("usage: standardizer-prepare-test-repository <scenario>")?;
 
-    if arguments.next().is_some() {
-        return Err("unexpected additional argument".into());
-    }
+    let project = project::Project::from_arguments(arguments)?;
 
     let prepare = match scenario.to_str() {
         Some("untracked") => untracked::prepare,
@@ -51,7 +51,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         _ => return Err("unknown preparation scenario".into()),
     };
 
-    let path = repository::prepare(prepare)?;
+    let path = repository::prepare(prepare, &project, scenario.to_str() == Some("tracked"))?;
     println!("{}", path.display());
     Ok(())
 }
