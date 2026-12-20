@@ -12,9 +12,17 @@ permissions:
   pull-requests: write
 
 jobs:
+  version-prepare:
+    uses: ./.github/workflows/worker-version-prepare.yml
+    secrets: inherit
+
   check:
+    needs: version-prepare
     uses: ./.github/workflows/worker-check.yml
     secrets: inherit
+    with:
+      source_sha: ${{ needs.version-prepare.outputs.source_sha }}
+      prepared_release: ${{ needs.version-prepare.outputs.prepared_release == 'true' }}
 
   version:
     needs: check
@@ -32,12 +40,32 @@ jobs:
     uses: ./.github/workflows/worker-publish.yml
     secrets: inherit
     with:
+      source_sha: ${{ needs.check.outputs.source_sha }}
       version: ${{ needs.check.outputs.current_version }}
+
+  authorize:
+    needs:
+      - check
+      - version
+      - publish-existing
+      - publish-new
+    if: >-
+      !cancelled() &&
+      needs.check.result == 'success' &&
+      (needs.version.result == 'success' ||
+       (needs.version.result == 'skipped' &&
+        needs.check.outputs.has_new_version == 'false'))
+    uses: ./.github/workflows/worker-main-authorization.yml
+    secrets: inherit
+    with:
+      operation: complete
+      main_sha: ${{ needs.version.outputs.merge_sha || needs.check.outputs.source_sha }}
 
   sync:
     needs:
       - check
       - version
+      - authorize
     if: ${{ always() && !cancelled() && needs.check.result != 'skipped' }}
     uses: ./.github/workflows/worker-sync.yml
     secrets: inherit
@@ -49,4 +77,5 @@ jobs:
     uses: ./.github/workflows/worker-publish.yml
     secrets: inherit
     with:
+      source_sha: ${{ needs.version.outputs.merge_sha }}
       version: ${{ needs.version.outputs.new_version }}

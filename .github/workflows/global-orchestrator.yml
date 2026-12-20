@@ -6,6 +6,11 @@ on:
       - dev
       - main
 
+  pull_request_target:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, edited]
+
   push:
     branches:
       - main
@@ -27,6 +32,19 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/worker-guard.yml
+
+  authorize:
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      (github.event.action != 'edited' || github.event.changes.base.ref.from != null) &&
+      github.event.pull_request.head.ref == 'dev' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+    uses: ./.github/workflows/worker-main-authorization.yml
+    secrets: inherit
+    with:
+      operation: check
 
   main:
     if: >-

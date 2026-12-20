@@ -2,7 +2,16 @@ name: Worker Check
 
 on:
   workflow_call:
+    inputs:
+      source_sha:
+        required: true
+        type: string
+      prepared_release:
+        required: true
+        type: boolean
     outputs:
+      source_sha:
+        value: ${{ jobs.check.outputs.source_sha }}
       has_new_version:
         description: "Whether semantic-release would produce a new version"
         value: ${{ jobs.check.outputs.has_new_version }}
@@ -24,6 +33,7 @@ jobs:
     runs-on: ubuntu-latest
 
     outputs:
+      source_sha: ${{ inputs.source_sha }}
       has_new_version: ${{ steps.check.outputs.has_new_version }}
       current_version: ${{ steps.check.outputs.current_version }}
       next_version: ${{ steps.check.outputs.next_version }}
@@ -41,6 +51,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
         with:
+          ref: ${{ inputs.source_sha }}
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
 
@@ -64,4 +75,5 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          PREPARED_RELEASE: ${{ inputs.prepared_release }}
         run: ./scripts/check-release-state.sh standardizer-prepare-test-repository "${{ github.repository }}"
