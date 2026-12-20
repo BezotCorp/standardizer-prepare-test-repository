@@ -24,4 +24,17 @@ jobs:
       - name: Delete previous release branch
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: ./scripts/delete-branch.sh "$GITHUB_REPOSITORY" release/pending
+        run: |
+          MAIN_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+
+          if [ "$MAIN_SHA" != "$GITHUB_SHA" ]; then
+            if [ "$(./scripts/release-merge-source.sh "$MAIN_SHA")" = "$GITHUB_SHA" ]; then
+              echo "Release already merged."
+              exit 0
+            fi
+
+            echo "::error::Main changed since this processing run started."
+            exit 1
+          fi
+
+          ./scripts/delete-branch.sh "$GITHUB_REPOSITORY" release/pending

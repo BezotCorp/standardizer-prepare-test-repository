@@ -7,9 +7,14 @@ TITLE="$3"
 MERGE_SUBJECT="$4"
 REPO="${GITHUB_REPOSITORY}"
 
-PR_NUMBER=$(gh pr list --repo "$REPO" \
-  --head "$HEAD_BRANCH" --base "$BASE_BRANCH" --state open \
-  --json number --jq '.[0].number // empty')
+PR_NUMBER=$(gh api --paginate \
+  "repos/$REPO/pulls?state=open&base=$BASE_BRANCH&head=${REPO%%/*}:$HEAD_BRANCH&per_page=100" \
+  --jq ".[] | select(.head.repo.full_name == \"$REPO\" and .head.ref == \"$HEAD_BRANCH\") | .number")
+
+if [[ "$PR_NUMBER" == *$'\n'* ]]; then
+  echo "::error::Multiple matching pull requests found."
+  exit 1
+fi
 
 if [ -z "$PR_NUMBER" ]; then
   PR_URL=$(gh pr create --repo "$REPO" \
@@ -26,8 +31,25 @@ fi
 
 echo "PR: $PR_URL"
 
-MERGEABLE=$(gh pr view --repo "$REPO" "$PR_NUMBER" \
-  --json mergeable --jq .mergeable)
+PR=$(gh pr view --repo "$REPO" "$PR_NUMBER" \
+  --json state,mergeable,isCrossRepository,autoMergeRequest)
+
+if [ "$(jq -r '.isCrossRepository' <<< "$PR")" != "false" ]; then
+  echo "::error::Refusing to merge a cross-repository pull request."
+  exit 1
+fi
+
+if [ "$(jq -r '.state' <<< "$PR")" = "MERGED" ]; then
+  echo "Merged successfully into $BASE_BRANCH."
+  exit 0
+fi
+
+if [ "$(jq -r '.state' <<< "$PR")" != "OPEN" ]; then
+  echo "::error::Pull request is no longer open."
+  exit 1
+fi
+
+MERGEABLE=$(jq -r '.mergeable' <<< "$PR")
 
 if [ "$MERGEABLE" = "CONFLICTING" ]; then
   echo "::error::Merge conflict between $HEAD_BRANCH and $BASE_BRANCH — cannot auto-resolve, needs manual review."
@@ -35,7 +57,9 @@ if [ "$MERGEABLE" = "CONFLICTING" ]; then
   exit 1
 fi
 
-if MERGE_OUTPUT=$(gh pr merge --repo "$REPO" "$PR_NUMBER" --merge \
+if jq -e '.autoMergeRequest != null' <<< "$PR" >/dev/null; then
+  echo "Auto-merge is already enabled."
+elif MERGE_OUTPUT=$(gh pr merge --repo "$REPO" "$PR_NUMBER" --merge \
   --subject "$MERGE_SUBJECT" \
   --auto 2>&1); then
   printf '%s\n' "$MERGE_OUTPUT"

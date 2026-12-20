@@ -37,6 +37,7 @@ jobs:
     uses: ./.github/workflows/worker-publish.yml
     secrets: inherit
     with:
+      source_sha: ${{ github.sha }}
       version: ${{ needs.check.outputs.current_version }}
 
   authorize:
@@ -55,6 +56,7 @@ jobs:
     secrets: inherit
     with:
       operation: complete
+      main_sha: ${{ needs.version.outputs.merge_sha || github.sha }}
 
   sync:
     needs:
@@ -72,4 +74,5 @@ jobs:
     uses: ./.github/workflows/worker-publish.yml
     secrets: inherit
     with:
+      source_sha: ${{ needs.version.outputs.merge_sha }}
       version: ${{ needs.version.outputs.new_version }}

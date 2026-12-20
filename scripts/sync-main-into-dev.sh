@@ -33,8 +33,9 @@ while true; do
       --jq .ahead_by)
 
     if [ "$COMMITS_MISSING_FROM_SYNC" = "0" ]; then
-      echo "::error::Sync branch is already integrated into dev but still exists."
-      exit 1
+      echo "Removing an already integrated synchronization branch."
+      ./scripts/delete-branch.sh "$REPO" "$SYNC_BRANCH"
+      continue
     fi
 
     echo "Resuming existing synchronization."

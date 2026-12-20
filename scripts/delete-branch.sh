@@ -20,6 +20,14 @@ if ! grep -Fxq "refs/heads/$BRANCH_NAME" <<< "$REFERENCES"; then
   exit 0
 fi
 
-gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH_NAME"
+if ! gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH_NAME"; then
+  REFERENCES=$(gh api --paginate \
+    "repos/$REPO/git/matching-refs/heads/$BRANCH_NAME" \
+    --jq '.[].ref')
+
+  if grep -Fxq "refs/heads/$BRANCH_NAME" <<< "$REFERENCES"; then
+    exit 1
+  fi
+fi
 
 echo "Branch $BRANCH_NAME deleted."

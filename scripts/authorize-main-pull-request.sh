@@ -2,6 +2,12 @@
 set -euo pipefail
 
 REPO="${GITHUB_REPOSITORY}"
+EXPECTED_MAIN_SHA="${1:?Expected main SHA is required}"
+
+if [[ ! "$EXPECTED_MAIN_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "::error::Invalid expected main SHA."
+  exit 2
+fi
 
 PR_NUMBER=$(gh api --paginate \
   "repos/$REPO/pulls?state=open&base=main" \
@@ -20,7 +26,9 @@ fi
 for _ in {1..30}; do
   PR=$(gh api "repos/$REPO/pulls/$PR_NUMBER")
 
-  if [ "$(jq -r '.state' <<< "$PR")" != "open" ]; then
+  if ! jq -e --arg repo "$REPO" \
+    '.state == "open" and .base.ref == "main" and .head.ref == "dev" and .head.repo.full_name == $repo' \
+    <<< "$PR" >/dev/null; then
     echo "Pull request is no longer open."
     exit 0
   fi
@@ -33,6 +41,11 @@ for _ in {1..30}; do
   MERGE_SHA=$(jq -r '.merge_commit_sha // empty' <<< "$PR")
   HEAD_SHA=$(jq -r '.head.sha' <<< "$PR")
   MAIN_SHA=$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)
+
+  if [ "$MAIN_SHA" != "$EXPECTED_MAIN_SHA" ]; then
+    echo "Main changed since processing; no authorization issued."
+    exit 0
+  fi
 
   if [ -n "$MERGE_SHA" ] &&
      [ "$(jq -r '.mergeable' <<< "$PR")" = "true" ]; then
@@ -58,7 +71,7 @@ LATEST_MAIN_SHA=$(gh api \
   "repos/$REPO/git/ref/heads/main" \
   --jq .object.sha)
 
-if [ "$LATEST_MAIN_SHA" != "$MAIN_SHA" ]; then
+if [ "$LATEST_MAIN_SHA" != "$EXPECTED_MAIN_SHA" ]; then
   echo "Main changed during authorization."
   exit 0
 fi

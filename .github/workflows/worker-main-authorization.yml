@@ -6,10 +6,16 @@ on:
       operation:
         required: true
         type: string
+      main_sha:
+        type: string
+        required: false
+        default: ""
 
 jobs:
   authorization:
+    name: ${{ inputs.operation == 'complete' && format('authorization ({0})', inputs.main_sha) || 'authorization' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 6
 
     permissions:
       contents: read
@@ -31,10 +37,11 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           OPERATION: ${{ inputs.operation }}
+          MAIN_SHA: ${{ inputs.main_sha }}
         run: |
           case "$OPERATION" in
             complete)
-              ./scripts/authorize-main-pull-request.sh
+              ./scripts/authorize-main-pull-request.sh "$MAIN_SHA"
               ;;
             check)
               ./scripts/check-main-authorization.sh

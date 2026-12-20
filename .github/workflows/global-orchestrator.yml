@@ -48,7 +48,7 @@ jobs:
     if: >-
       github.event_name == 'push' &&
       github.event.head_commit.message != 'chore: release version bump' &&
-      (!startsWith(github.event.head_commit.message, format('chore: release version bump{0}', fromJSON('"\\n"'))))
+      (!startsWith(github.event.head_commit.message, format('chore: release version bump{0}', fromJSON('"\n"'))))
     permissions:
       contents: write
       pull-requests: write
