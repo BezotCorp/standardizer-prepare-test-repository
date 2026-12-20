@@ -61,7 +61,7 @@ if [ "$GITHUB_RELEASE_PUBLISHED" = false ]; then
   if git ls-remote     --exit-code     --tags     origin     "refs/tags/$RELEASE_VERSION"     >/dev/null 2>&1; then
     echo "Tag $RELEASE_VERSION already exists."
   else
-    git tag "$RELEASE_VERSION" origin/main
+    git tag "$RELEASE_VERSION" HEAD
     git push origin "refs/tags/$RELEASE_VERSION"
   fi
 

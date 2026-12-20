@@ -3,6 +3,9 @@ name: Worker Publish
 on:
   workflow_call:
     inputs:
+      source_sha:
+        required: true
+        type: string
       version:
         required: true
         type: string
@@ -25,7 +28,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
         with:
-          ref: main
+          ref: ${{ inputs.source_sha }}
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -74,7 +77,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
         with:
-          ref: main
+          ref: ${{ inputs.source_sha }}
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
 

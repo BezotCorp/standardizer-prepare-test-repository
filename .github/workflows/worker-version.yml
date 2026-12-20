@@ -14,6 +14,8 @@ on:
       new_version:
         description: "The new version number, if any"
         value: ${{ jobs.bump.outputs.new_version }}
+      merge_sha:
+        value: ${{ jobs.bump.outputs.merge_sha }}
 
 jobs:
   bump:
@@ -25,6 +27,7 @@ jobs:
     outputs:
       has_new_version: ${{ steps.run.outputs.has_new_version }}
       new_version: ${{ steps.run.outputs.new_version }}
+      merge_sha: ${{ steps.run.outputs.merge_sha }}
 
     steps:
       - name: Generate release bot token
@@ -74,30 +77,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Create release branch from main
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: ./scripts/create-branch.sh release/pending main
-
-      - name: Checkout release branch
-        run: |
-          git fetch origin release/pending
-          git checkout release/pending
-
-      - name: Prepare version commit
+      - name: Prepare and merge version
         id: run
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: |
-          ./scripts/run-semantic-release-version.sh "${{ inputs.version }}"
-
-          NEW_VERSION=$(./scripts/read-crate-version.sh standardizer-prepare-test-repository)
-          echo "has_new_version=true" >> "$GITHUB_OUTPUT"
-          echo "new_version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Open PR into main and wait for merge
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: |
-          ./scripts/open-and-wait-pr-merge.sh             release/pending main             "Release version bump"             "chore: release version bump"
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: ./scripts/prepare-and-merge-release.sh "$RELEASE_VERSION"
