@@ -66,6 +66,21 @@ if [ "$MERGEABLE" = "CONFLICTING" ]; then
   exit 1
 fi
 
+if [ "$HEAD_BRANCH" = "release/pending" ] && [ "$BASE_BRANCH" = "main" ]; then
+  MERGED=$(gh api -X PUT "repos/$REPO/pulls/$PR_NUMBER/merge" \
+    -f merge_method=merge \
+    -f commit_title="$MERGE_SUBJECT" \
+    --jq '.merged')
+
+  if [ "$MERGED" != "true" ]; then
+    echo "::error::Release pull request was not merged."
+    exit 1
+  fi
+
+  echo "Merged successfully into $BASE_BRANCH."
+  exit 0
+fi
+
 if jq -e '.autoMergeRequest != null' <<< "$PR" >/dev/null; then
   if [ "$(jq -r '.autoMergeRequest.mergeMethod // empty' <<< "$PR")" != "MERGE" ]; then
     echo "::error::Existing auto-merge must use the merge commit method."
