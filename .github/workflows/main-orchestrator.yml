@@ -43,6 +43,8 @@ jobs:
     needs:
       - check
       - version
+      - publish-existing
+      - publish-new
     if: >-
       !cancelled() &&
       needs.check.result == 'success' &&
