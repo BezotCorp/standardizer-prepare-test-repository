@@ -39,6 +39,15 @@ if [ "$(jq -r '.isCrossRepository' <<< "$PR")" != "false" ]; then
   exit 1
 fi
 
+if [ "$HEAD_BRANCH" = "release/pending" ] && [ "$BASE_BRANCH" = "main" ]; then
+  AUTHOR=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .user.login)
+
+  if [ "$AUTHOR" != "bezotcorp-release-bot[bot]" ]; then
+    echo "::error::Release pull request was not created by the release bot."
+    exit 1
+  fi
+fi
+
 if [ "$(jq -r '.state' <<< "$PR")" = "MERGED" ]; then
   echo "Merged successfully into $BASE_BRANCH."
   exit 0
@@ -58,6 +67,11 @@ if [ "$MERGEABLE" = "CONFLICTING" ]; then
 fi
 
 if jq -e '.autoMergeRequest != null' <<< "$PR" >/dev/null; then
+  if [ "$(jq -r '.autoMergeRequest.mergeMethod // empty' <<< "$PR")" != "MERGE" ]; then
+    echo "::error::Existing auto-merge must use the merge commit method."
+    exit 1
+  fi
+
   echo "Auto-merge is already enabled."
 elif MERGE_OUTPUT=$(gh pr merge --repo "$REPO" "$PR_NUMBER" --merge \
   --subject "$MERGE_SUBJECT" \

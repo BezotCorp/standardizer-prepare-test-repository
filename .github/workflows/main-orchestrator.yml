@@ -20,6 +20,9 @@ jobs:
     needs: version-prepare
     uses: ./.github/workflows/worker-check.yml
     secrets: inherit
+    with:
+      source_sha: ${{ needs.version-prepare.outputs.source_sha }}
+      prepared_release: ${{ needs.version-prepare.outputs.prepared_release == 'true' }}
 
   version:
     needs: check
@@ -37,7 +40,7 @@ jobs:
     uses: ./.github/workflows/worker-publish.yml
     secrets: inherit
     with:
-      source_sha: ${{ github.sha }}
+      source_sha: ${{ needs.check.outputs.source_sha }}
       version: ${{ needs.check.outputs.current_version }}
 
   authorize:
@@ -56,7 +59,7 @@ jobs:
     secrets: inherit
     with:
       operation: complete
-      main_sha: ${{ needs.version.outputs.merge_sha || github.sha }}
+      main_sha: ${{ needs.version.outputs.merge_sha || needs.check.outputs.source_sha }}
 
   sync:
     needs:

@@ -2,10 +2,19 @@ name: Worker Version Prepare
 
 on:
   workflow_call:
+    outputs:
+      source_sha:
+        value: ${{ jobs.prepare.outputs.source_sha }}
+      prepared_release:
+        value: ${{ jobs.prepare.outputs.prepared_release }}
 
 jobs:
   prepare:
     runs-on: ubuntu-latest
+
+    outputs:
+      source_sha: ${{ steps.prepare.outputs.source_sha }}
+      prepared_release: ${{ steps.prepare.outputs.prepared_release }}
 
     permissions:
       contents: read
@@ -21,7 +30,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
 
-      - name: Delete previous release branch
+      - name: Prepare release processing
+        id: prepare
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
@@ -30,6 +40,8 @@ jobs:
           if [ "$MAIN_SHA" != "$GITHUB_SHA" ]; then
             if [ "$(./scripts/release-merge-source.sh "$MAIN_SHA")" = "$GITHUB_SHA" ]; then
               echo "Release already merged."
+              echo "source_sha=$MAIN_SHA" >> "$GITHUB_OUTPUT"
+              echo "prepared_release=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
 
@@ -38,3 +50,5 @@ jobs:
           fi
 
           ./scripts/delete-branch.sh "$GITHUB_REPOSITORY" release/pending
+          echo "source_sha=$MAIN_SHA" >> "$GITHUB_OUTPUT"
+          echo "prepared_release=false" >> "$GITHUB_OUTPUT"

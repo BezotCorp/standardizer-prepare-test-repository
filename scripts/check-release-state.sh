@@ -39,6 +39,10 @@ PUBLICATION_STATE="$(
     sed -n 's/^publication_state=//p'
 )"
 
+if [ "${PREPARED_RELEASE:-false}" = "true" ] && [ "$PUBLICATION_STATE" = "absent" ]; then
+  PUBLICATION_STATE=partial
+fi
+
 case "$PUBLICATION_STATE" in
 complete)
   printf 'current_version_published=true\n' >>"$OUTPUT_FILE"
@@ -53,6 +57,12 @@ partial | absent)
 esac
 
 printf 'current_version_publication_state=%s\n' "$PUBLICATION_STATE" >>"$OUTPUT_FILE"
+
+if [ "${PREPARED_RELEASE:-false}" = "true" ]; then
+  echo "Version $CURRENT_VERSION is already prepared by the verified release merge."
+  printf 'has_new_version=false\nnext_version=\n' >>"$OUTPUT_FILE"
+  exit 0
+fi
 
 # Triggered by a merged pull request, semantic-release would otherwise run in
 # pull request mode and refuse to select a version. The checkout is the tip of
