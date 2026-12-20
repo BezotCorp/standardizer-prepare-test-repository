@@ -4,7 +4,7 @@
 
 ### Features
 
-* support configurable Cargo project layouts ([bafbc90](https://github.com/BezotCorp/standardizer-prepare-test-repository/commit/bafbc9009aa1611be70cbf479311a9f4982f197f))
+- support configurable Cargo project layouts ([bafbc90](https://github.com/BezotCorp/standardizer-prepare-test-repository/commit/bafbc9009aa1611be70cbf479311a9f4982f197f))
 
 ## 1.0.0 (2026-11-28)
 
