@@ -5,10 +5,6 @@ on:
     branches:
       - dev
       - main
-
-  pull_request_target:
-    branches:
-      - main
     types: [opened, synchronize, reopened, edited]
 
   push:
@@ -35,7 +31,8 @@ jobs:
 
   authorize:
     if: >-
-      github.event_name == 'pull_request_target' &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.base.ref == 'main' &&
       (github.event.action != 'edited' || github.event.changes.base.ref.from != null) &&
       github.event.pull_request.head.ref == 'dev' &&
       github.event.pull_request.head.repo.full_name == github.repository
