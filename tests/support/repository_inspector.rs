@@ -15,6 +15,7 @@ impl RepositoryInspector {
 
     pub(crate) fn with_arguments(arguments: &[&str]) -> Self {
         let output = Command::new(env!("CARGO_BIN_EXE_standardizer-prepare-test-repository"))
+            .arg("--initiate")
             .args(arguments)
             .output()
             .expect("failed to execute repository preparer");
