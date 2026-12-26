@@ -11,10 +11,17 @@ cargo install standardizer-prepare-test-repository --locked
 ## Usage
 
 ```sh
-standardizer-prepare-test-repository <scenario>
+standardizer-prepare-test-repository --initiate <scenario>
 ```
 
 The command creates a temporary Git repository and prints its path.
+
+To display the installed version:
+
+```sh
+standardizer-prepare-test-repository --version
+standardizer-prepare-test-repository -V
+```
 
 ## Scenarios
 
@@ -49,11 +56,11 @@ Without project arguments, the historical Cargo project is preserved.
 Project arguments are independent of the Git scenario:
 
 ```sh
-standardizer-prepare-test-repository tracked --no-cargo
+standardizer-prepare-test-repository --initiate tracked --no-cargo
 
-standardizer-prepare-test-repository tracked --crate first 2024 --crate second 2024
+standardizer-prepare-test-repository --initiate tracked --crate first 2024 --crate second 2024
 
-standardizer-prepare-test-repository tracked --workspace 2024 --crate first inherit --crate second 2024
+standardizer-prepare-test-repository --initiate tracked --workspace 2024 --crate first inherit --crate second 2024
 ```
 
 Repeat `--crate <directory> <edition>` to create independent crates.
