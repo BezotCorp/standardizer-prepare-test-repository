@@ -8,7 +8,18 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - windows-latest
+          - windows-11-arm
+          - macos-15-intel
+          - macos-15
+
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout repository
@@ -28,32 +39,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          REPOSITORY="BezotCorp/standardizer"
-          ASSET="standardizer-x86_64-unknown-linux-gnu.tar.gz"
-          RELEASE=$(gh api "repos/$REPOSITORY/releases/latest")
-          TAG=$(jq -er '.tag_name' <<< "$RELEASE")
-          DIGEST=$(jq -er --arg asset "$ASSET" \
-            '.assets[] | select(.name == $asset) | .digest // empty | select(test("^sha256:[0-9a-f]{64}$"))' \
-            <<< "$RELEASE")
-
-          DOWNLOAD_DIR=$(mktemp -d)
-          trap 'rm -rf "$DOWNLOAD_DIR"' EXIT
-
-          gh release download "$TAG" \
-            --repo "$REPOSITORY" \
-            --pattern "$ASSET" \
-            --dir "$DOWNLOAD_DIR"
-
-          printf '%s  %s\n' "${DIGEST#sha256:}" "$DOWNLOAD_DIR/$ASSET" | sha256sum --check -
-
-          tar -xzf "$DOWNLOAD_DIR/$ASSET" -C "$DOWNLOAD_DIR" ./standardizer
-
-          INSTALL_DIR="$RUNNER_TEMP/standardizer-bin"
-          install -D -m 0755 "$DOWNLOAD_DIR/standardizer" "$INSTALL_DIR/standardizer"
-
-          echo "$INSTALL_DIR" >> "$GITHUB_PATH"
-          "$INSTALL_DIR/standardizer" --version
+        run: ./scripts/github/install-standardizer.sh
 
       - name: Standardizer
         run: standardizer check
