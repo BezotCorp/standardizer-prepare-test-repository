@@ -49,10 +49,25 @@ if [ "$MAIN_SHA" = "$SOURCE_SHA" ]; then
     "Release version bump" \
     "chore: release version bump"
 
-  MAIN_SHA=$(main_sha)
+  for ((attempt = 0; attempt <= 15; attempt++)); do
+    if MAIN_SHA=$(main_sha) &&
+       MERGE_SOURCE=$(./scripts/release-merge-source.sh "$MAIN_SHA") &&
+       [ "$MERGE_SOURCE" = "$SOURCE_SHA" ]; then
+      break
+    fi
+
+    MERGE_SOURCE=""
+
+    if [ "$attempt" -lt 15 ]; then
+      echo "Waiting for GitHub to expose the release merge."
+      sleep 2
+    fi
+  done
+else
+  MERGE_SOURCE=$(./scripts/release-merge-source.sh "$MAIN_SHA")
 fi
 
-if [ "$(./scripts/release-merge-source.sh "$MAIN_SHA")" != "$SOURCE_SHA" ]; then
+if [ "$MERGE_SOURCE" != "$SOURCE_SHA" ]; then
   echo "::error::Main does not contain the expected release merge."
   exit 1
 fi
