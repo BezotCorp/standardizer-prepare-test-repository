@@ -4,6 +4,26 @@ Prepare real Git repositories for Standardizer integration testing.
 
 ## Installation
 
+Download the precompiled archive corresponding to your operating
+system and architecture from the
+[GitHub releases](https://github.com/BezotCorp/standardizer-prepare-test-repository/releases/latest).
+
+Extract the executable and place it in a directory included in your PATH.
+
+| Operating system | Architectures |
+| ---------------- | ------------- |
+| Linux            | x86_64, ARM64 |
+| Windows          | x86_64, ARM64 |
+| macOS            | x86_64, ARM64 |
+
+Verify the installed version:
+
+```sh
+standardizer-prepare-test-repository --version
+```
+
+If no compatible precompiled binary is available, install from source:
+
 ```sh
 cargo install standardizer-prepare-test-repository --locked
 ```
@@ -107,4 +127,4 @@ cargo test --locked
 
 ## License
 
-Apache-2.0.
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
